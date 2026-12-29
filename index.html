@@ -1,95 +1,144 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>BOM Mindmap Viewer</title>
   <style>
     *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;}
-    body{background:#f1f5f9;color:#1e293b;height:100vh;display:flex;flex-direction:column;overflow:hidden;}
-    .topbar{background:#0f172a;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.2);}
-    .tabs{display:flex;background:#1e293b;border-radius:8px;padding:3px;}
-    .tab{border:none;background:transparent;color:#94a3b8;padding:7px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:13px;}
+    html,body{width:100%;height:100vh;height:100dvh;overflow:hidden;background:#f1f5f9;color:#1e293b;display:flex;flex-direction:column;}
+    .topbar{flex-shrink:0;background:#0f172a;color:#fff;padding:8px 12px;display:flex;flex-direction:column;gap:8px;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.2);}
+    .top-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;}
+    .tabs{display:flex;background:#1e293b;border-radius:8px;padding:3px;flex:1;min-width:240px;max-width:440px;}
+    .tab{flex:1;border:none;background:transparent;color:#94a3b8;padding:7px 8px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
     .tab.active{background:#2563eb;color:#fff;}
-    .ctrl{display:flex;align-items:center;gap:6px;font-size:13px;}
-    input[type=text],input[type=number],input[type=password],select{padding:6px 10px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:13px;outline:none;}
-    select{max-width:340px;} input[type=number]{width:70px;text-align:center;}
-    .btn{padding:6px 12px;border-radius:6px;border:none;background:#334155;color:#fff;cursor:pointer;font-size:12px;font-weight:600;}
+    .top-actions{display:flex;gap:6px;align-items:center;}
+    .controls-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+    .search-group{display:flex;gap:6px;flex:1;min-width:260px;}
+    .more-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+    .ctrl{display:flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap;}
+    input[type=text],input[type=number],select{padding:7px 10px;border-radius:6px;border:1px solid #475569;background:#1e293b;color:#fff;font-size:13px;outline:none;}
+    #searchBox{width:130px;flex-shrink:0;}
+    #itemSelect{flex:1;min-width:0;max-width:360px;}
+    input[type=number]{width:66px;text-align:center;}
+    .btn{padding:7px 11px;border-radius:6px;border:none;background:#334155;color:#fff;cursor:pointer;font-size:12px;font-weight:600;touch-action:manipulation;white-space:nowrap;}
     .btn:hover{background:#475569;} .btn-primary{background:#0ea5e9;} .btn-green{background:#059669;}
-    .subbar{background:#fff;border-bottom:1px solid #cbd5e1;padding:6px 16px;font-size:12px;color:#475569;display:flex;justify-content:space-between;align-items:center;gap:10px;}
-    .main{flex:1;position:relative;overflow:hidden;}
-    #viewport{width:100%;height:100%;cursor:grab;position:relative;background-image:radial-gradient(#cbd5e1 1px,transparent 1px);background-size:22px 22px;}
+    #btnToggleMore{display:none;}
+    .subbar{flex-shrink:0;background:#fff;border-bottom:1px solid #cbd5e1;padding:5px 12px;font-size:12px;color:#475569;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+    #statsText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .hint-mob{display:none;}
+    .main{flex:1;min-height:0;position:relative;overflow:hidden;}
+    #viewport{width:100%;height:100%;cursor:grab;position:relative;touch-action:none;background-image:radial-gradient(#cbd5e1 1px,transparent 1px);background-size:22px 22px;}
     #viewport:active{cursor:grabbing;}
-    #canvas{position:absolute;top:0;left:0;transform-origin:0 0;}
+    #canvas{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform;}
     #svgLayer{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none;}
     .link{fill:none;stroke:#94a3b8;stroke-width:2px;}
     .link-pack{stroke:#cbd5e1;stroke-dasharray:5,4;}
-    .node{position:absolute;width:295px;height:82px;background:#fff;border-radius:10px;border:2px solid #cbd5e1;padding:7px 12px;box-shadow:0 3px 10px rgba(15,23,42,.08);display:flex;flex-direction:column;justify-content:space-between;user-select:none;}
+    .node{position:absolute;width:305px;height:88px;background:#fff;border-radius:10px;border:2px solid #cbd5e1;padding:7px 12px;box-shadow:0 3px 10px rgba(15,23,42,.08);display:flex;flex-direction:column;justify-content:space-between;user-select:none;-webkit-user-select:none;}
     .node:hover{box-shadow:0 6px 16px rgba(15,23,42,.16);z-index:10;}
     .lv0{border-color:#2563eb;background:#eff6ff;} .lv1{border-color:#0d9488;} .lv2{border-color:#d97706;} .lv3{border-color:#7c3aed;} .lv4{border-color:#db2777;} .lv5{border-color:#475569;}
     .node-pack{border-color:#94a3b8;background:#f8fafc;border-style:dashed;}
     .node-top{display:flex;justify-content:space-between;align-items:center;gap:6px;}
+    .copy-row{display:flex;align-items:center;gap:3px;min-width:0;flex:1;}
+    .copyable{user-select:text;-webkit-user-select:text;cursor:text;}
+    .copy-btn{flex-shrink:0;width:18px;height:18px;border:none;background:transparent;color:#94a3b8;cursor:pointer;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;padding:0;touch-action:manipulation;opacity:0.75;}
+    .copy-btn:hover{background:#e2e8f0;color:#0f172a;opacity:1;}
     .title-main{font-weight:700;font-size:12.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-    .badge{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;white-space:nowrap;max-width:135px;overflow:hidden;text-overflow:ellipsis;}
+    .badge{flex-shrink:0;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;}
     .bg-root{background:#2563eb;color:#fff;} .bg-mfg{background:#dcfce7;color:#166534;} .bg-buy{background:#fef3c7;color:#92400e;} .bg-pack{background:#e2e8f0;color:#475569;}
-    .erp-sub{font-size:11px;font-weight:600;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-    .name{font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .erp-wrap{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#334155;min-width:0;}
+    .erp-lbl{flex-shrink:0;color:#64748b;}
+    .erp-code{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .name-wrap{display:flex;align-items:center;gap:3px;min-width:0;}
+    .name{font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;}
     .name-2{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;}
     .bot{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:#0369a1;}
-    .toggle-btn{position:absolute;right:-12px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #2563eb;color:#2563eb;font-weight:700;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;}
+    .toggle-btn{position:absolute;right:-14px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid #2563eb;color:#2563eb;font-weight:700;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;touch-action:manipulation;}
     .toggle-btn:hover{background:#2563eb;color:#fff;}
-    #drawer{position:absolute;right:0;top:0;bottom:0;width:500px;max-width:92vw;background:#fff;border-left:1px solid #cbd5e1;box-shadow:-4px 0 16px rgba(0,0,0,.1);transform:translateX(100%);transition:.25s;z-index:15;display:flex;flex-direction:column;}
+    .zoom-fab{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:12;}
+    .fab-btn{width:40px;height:40px;border-radius:50%;border:1px solid #cbd5e1;background:rgba(255,255,255,.95);color:#0f172a;font-size:18px;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,.15);cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation;}
+    .fab-btn:active{background:#e2e8f0;}
+    #drawer{position:absolute;right:0;top:0;bottom:0;width:520px;max-width:100vw;background:#fff;border-left:1px solid #cbd5e1;box-shadow:-4px 0 16px rgba(0,0,0,.15);transform:translateX(100%);transition:.25s;z-index:25;display:flex;flex-direction:column;}
     #drawer.open{transform:translateX(0);}
     .dr-head{padding:12px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;}
-    .dr-body{flex:1;overflow:auto;padding:12px;}
+    .dr-body{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch;}
     table{width:100%;border-collapse:collapse;font-size:12px;} th,td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left;} th{background:#f1f5f9;position:sticky;top:0;}
-    .overlay{position:fixed;inset:0;background:rgba(15,23,42,.85);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:100;}
-    .login-box{background:#fff;padding:28px;border-radius:12px;width:360px;max-width:92vw;box-shadow:0 12px 32px rgba(0,0,0,.3);text-align:center;}
-    .login-box h2{margin-bottom:8px;font-size:18px;color:#0f172a;}
-    .login-box p{font-size:13px;color:#64748b;margin-bottom:16px;}
-    .login-box input{width:100%;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;padding:10px;margin-bottom:12px;}
-    .login-box button{width:100%;padding:10px;font-size:14px;}
-    #errMsg{color:#dc2626;font-size:12px;margin-top:8px;min-height:16px;}
-    #loading{position:fixed;inset:0;background:rgba(255,255,255,.65);display:none;align-items:center;justify-content:center;z-index:90;font-weight:700;font-size:15px;color:#0f172a;}
+    #loading{position:fixed;inset:0;background:rgba(255,255,255,.7);display:none;align-items:center;justify-content:center;z-index:90;font-weight:700;font-size:14px;color:#0f172a;text-align:center;padding:20px;}
+    #toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%) translateY(16px);background:#0f172a;color:#fff;padding:8px 16px;border-radius:20px;font-size:12.5px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.2s;z-index:100;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+    /* Footer bản quyền System Developer */
+    .dev-footer{flex-shrink:0;background:#152036;border-top:1px solid #243352;padding:7px 14px;text-align:center;line-height:1.35;z-index:20;}
+    .dev-role{color:#d4a72c;font-size:10.5px;font-weight:700;letter-spacing:.9px;}
+    .dev-name{color:#ffffff;font-size:13.5px;font-weight:700;letter-spacing:.4px;margin-top:1px;}
+    .dev-line{width:54px;border-top:1px dashed #475569;margin:4px auto;}
+    .dev-contact{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 16px;font-size:11.5px;font-weight:600;}
+    .dev-tel{color:#e2e8f0;text-decoration:none;}
+    .dev-mail{color:#38bdf8;text-decoration:none;}
+    .dev-tel:hover,.dev-mail:hover{text-decoration:underline;}
+
+    @media (max-width: 768px) {
+      .topbar{padding:8px 10px;gap:6px;}
+      .tabs{max-width:none;}
+      .tab{font-size:11.5px;padding:7px 4px;}
+      #btnToggleMore{display:inline-block;}
+      .search-group{width:100%;min-width:0;}
+      #searchBox{width:105px;font-size:16px;padding:6px 8px;}
+      #itemSelect{max-width:none;font-size:16px;padding:6px 8px;}
+      input[type=number]{font-size:16px;}
+      .more-group{display:none;width:100%;padding-top:6px;border-top:1px solid #334155;}
+      .more-group.open{display:flex;}
+      .hint-pc{display:none;}
+      .hint-mob{display:inline;font-size:11px;color:#64748b;}
+      .subbar{flex-direction:column;align-items:flex-start;gap:2px;padding:4px 10px;}
+      #statsText{width:100%;font-size:11px;}
+      .toggle-btn{width:30px;height:30px;right:-15px;font-size:16px;}
+      .dev-footer{padding:5px 8px;}
+      .dev-role{font-size:9.5px;}
+      .dev-name{font-size:12px;}
+      .dev-line{margin:3px auto;}
+      .dev-contact{font-size:10.5px;gap:2px 10px;}
+    }
   </style>
 </head>
 <body>
 
-<div id="loginModal" class="overlay">
-  <div class="login-box">
-    <h2>🔒 Hệ thống Tra cứu BOM</h2>
-    <p>Nhập mật khẩu nội bộ để kết nối dữ liệu Google Sheet</p>
-    <input id="passInput" type="password" placeholder="Nhập mật khẩu..." onkeydown="if(event.key==='Enter') doLogin()">
-    <button class="btn btn-primary" onclick="doLogin()">Đăng nhập</button>
-    <div id="errMsg"></div>
-  </div>
-</div>
-
 <div id="loading">⏳ Đang tải dữ liệu trực tiếp từ Google Sheet...</div>
+<div id="toast"></div>
 
 <div class="topbar">
-  <div class="tabs">
-    <button id="tab1" class="tab active" onclick="setMode(1)">1. SX Bản vẽ lớn → Con</button>
-    <button id="tab2" class="tab" onclick="setMode(2)">2. 1 Con → Nhiều Lớn (Where-Used)</button>
+  <div class="top-row">
+    <div class="tabs">
+      <button id="tab1" class="tab active" onclick="setMode(1)">1. Lớn → Con</button>
+      <button id="tab2" class="tab" onclick="setMode(2)">2. Con → Nhiều Lớn</button>
+    </div>
+    <div class="top-actions">
+      <button id="btnToggleMore" class="btn" onclick="toggleMore()">⚙️ Tùy chọn</button>
+      <button class="btn" onclick="toggleDrawer()">📋 Tổng hợp</button>
+      <button class="btn btn-green" onclick="refreshFromSheet()">🔄 Tải lại</button>
+    </div>
   </div>
-  <div class="ctrl">
-    <input id="searchBox" type="text" placeholder="Tìm mã / bản vẽ..." oninput="populateSelect()">
-    <select id="itemSelect" onchange="fetchTree()"></select>
+
+  <div class="controls-row">
+    <div class="search-group">
+      <input id="searchBox" type="text" placeholder="Tìm mã/BV..." oninput="populateSelect()">
+      <select id="itemSelect" onchange="fetchTree()"></select>
+    </div>
+    <div id="moreGroup" class="more-group">
+      <div class="ctrl" id="qtyWrap">SL SX:<input id="qtyInput" type="number" value="1" min="0.01" step="1" oninput="render();buildDrawer();"></div>
+      <label class="ctrl"><input id="chkFilter" type="checkbox" checked onchange="populateSelect()"><span id="chkFilterLbl">Chỉ TP gốc</span></label>
+      <label class="ctrl" id="packWrap"><input id="chkPack" type="checkbox" checked onchange="fetchTree()">Gom Bao bì</label>
+      <button class="btn" onclick="expandAll(false)">Mở hết</button>
+      <button class="btn" onclick="expandAll(true)">Thu gọn</button>
+      <button class="btn btn-primary" onclick="fitView()">Vừa màn hình</button>
+    </div>
   </div>
-  <div class="ctrl" id="qtyWrap">SL SX:<input id="qtyInput" type="number" value="1" min="0.01" step="1" oninput="render();buildDrawer();"></div>
-  <label class="ctrl"><input id="chkFilter" type="checkbox" checked onchange="populateSelect()"><span id="chkFilterLbl">Chỉ TP gốc</span></label>
-  <label class="ctrl" id="packWrap"><input id="chkPack" type="checkbox" checked onchange="fetchTree()">Gom Bao bì</label>
-  <button class="btn" onclick="expandAll(false)">Mở hết</button>
-  <button class="btn" onclick="expandAll(true)">Thu gọn</button>
-  <button class="btn btn-primary" onclick="fitView()">Vừa màn hình</button>
-  <button class="btn" onclick="toggleDrawer()">📋 Bảng tổng hợp</button>
-  <button class="btn btn-green" onclick="refreshFromSheet()">🔄 Cập nhật Sheet</button>
-  <button class="btn" onclick="logout()">Thoát</button>
 </div>
 
 <div class="subbar">
-  <span id="statsText">Chưa kết nối dữ liệu</span>
-  <span>💡 Kéo chuột để di chuyển • Cuộn chuột để phóng to/thu nhỏ • Bấm nút tròn (+/-) ở mỗi nhánh để đóng/mở</span>
+  <span id="statsText">Đang kết nối dữ liệu...</span>
+  <span class="hint-pc">💡 Kéo chữ để bôi đen/Copy hoặc bấm ⧉ • Kéo nền trống để di chuyển sơ đồ • Cuộn chuột để phóng to/thu nhỏ</span>
+  <span class="hint-mob">💡 Bấm ⧉ để copy nhanh • Vuốt 1 ngón di chuyển • 2 ngón phóng to/thu nhỏ</span>
 </div>
 
 <div class="main">
@@ -99,21 +148,68 @@
       <div id="nodesLayer"></div>
     </div>
   </div>
+
+  <div class="zoom-fab">
+    <button class="fab-btn" onclick="zoomBy(1.25)" title="Phóng to">+</button>
+    <button class="fab-btn" onclick="zoomBy(0.8)" title="Thu nhỏ">−</button>
+    <button class="fab-btn" onclick="fitView()" title="Vừa màn hình">⌖</button>
+  </div>
+
   <div id="drawer">
     <div class="dr-head"><span id="drTitle">Bảng tổng hợp</span><button class="btn" onclick="toggleDrawer()">Đóng ✕</button></div>
     <div class="dr-body" id="drBody"></div>
   </div>
 </div>
 
+<footer class="dev-footer">
+  <div class="dev-role">★ SYSTEM DEVELOPER ★</div>
+  <div class="dev-name">NGUYEN HOAI NAM (NAM NAM)</div>
+  <div class="dev-line"></div>
+  <div class="dev-contact">
+    <a class="dev-tel" href="tel:+84985874994">Tel / WhatsApp: (+84) 9 8587 4994</a>
+    <a class="dev-mail" href="mailto:nhnam64@gmail.com">Email: nhnam64@gmail.com</a>
+  </div>
+</footer>
+
 <script>
   // =========== DÁN LINK WEB APP (/exec) TỪ GOOGLE APPS SCRIPT VÀO ĐÂY ===========
   const API_URL = "https://script.google.com/macros/s/AKfycbwN9Yuk1HVgMJHlQ6N7nWKGXPf0w9WwJAy43sTK_miadxeWKoN3WFNrDsztQgHPL-pY/exec";
   // ==============================================================================
 
-  const NODE_W = 295, NODE_H = 82, COL_X = 375, STEP_Y = 98;
-  let token = sessionStorage.getItem("bom_token") || "";
+  const NODE_W = 305, NODE_H = 88, COL_X = 385, STEP_Y = 104;
+  const COPY_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   let meta = { topRoots: [], allParents: [], allChildren: [] };
-  let mode = 1, rootTree = null, scale = 1, tx = 40, ty = 40, dragging = false, sx = 0, sy = 0;
+  let mode = 1, rootTree = null, scale = 1, tx = 40, ty = 40, toastTimer = null;
+  let dragging = false, sx = 0, sy = 0;
+  let pinchDist = 0, pinchScale = 1, pinchMidX = 0, pinchMidY = 0;
+
+  function toggleMore() { document.getElementById("moreGroup").classList.toggle("open"); }
+
+  function copyText(text) {
+    if (!text) return;
+    const done = () => showToast("✓ Đã copy: " + text);
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); cb(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  }
 
   async function apiPost(payload) {
     document.getElementById("loading").style.display = "flex";
@@ -122,16 +218,9 @@
         redirect: "follow",
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ ...payload, token })
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
-      if (data.authError) {
-        sessionStorage.removeItem("bom_token");
-        token = "";
-        document.getElementById("loginModal").style.display = "flex";
-        document.getElementById("errMsg").textContent = data.error || "Sai mật khẩu!";
-        return null;
-      }
       if (!data.ok) throw new Error(data.error || "Lỗi server");
       return data;
     } catch (e) {
@@ -142,29 +231,11 @@
     }
   }
 
-  async function doLogin() {
-    const pw = document.getElementById("passInput").value;
-    if (!pw) return;
-    token = pw;
-    document.getElementById("errMsg").textContent = "";
-    const ok = await refreshFromSheet();
-    if (ok) {
-      sessionStorage.setItem("bom_token", token);
-      document.getElementById("loginModal").style.display = "none";
-    }
-  }
-
-  function logout() {
-    sessionStorage.removeItem("bom_token");
-    location.reload();
-  }
-
   async function refreshFromSheet() {
     const data = await apiPost({ action: "init" });
-    if (!data) return false;
+    if (!data) return;
     meta = data;
     populateSelect();
-    return true;
   }
 
   function setMode(m) {
@@ -270,10 +341,18 @@
       const originTxt = n.proc || ("Cấp " + n.lv);
       const bCls = procClass(originTxt, n.lv === 0 && mode === 1);
 
+      const copyMainBtn = n.isGroup ? "" : `<button class="copy-btn" data-copy="${escH(mainTitle)}" title="Copy ${hasBV ? "Mã Bản Vẽ" : "Mã ERP"}">${COPY_SVG}</button>`;
+      const copyNameBtn = (n.isGroup || !n.name) ? "" : `<button class="copy-btn" data-copy="${escH(n.name)}" title="Copy tên vật tư">${COPY_SVG}</button>`;
+
       let midHtml = "";
-      if (n.isGroup) midHtml = `<div class="name">${escH(n.name)}</div>`;
-      else if (hasBV) midHtml = `<div class="erp-sub" title="ERP: ${escH(n.code)}">ERP: ${escH(n.code)}</div><div class="name" title="${escH(n.name)}">${escH(n.name || "-")}</div>`;
-      else midHtml = `<div class="name name-2" title="${escH(n.name)}">${escH(n.name || "-")}</div>`;
+      if (n.isGroup) {
+        midHtml = `<div class="name">${escH(n.name)}</div>`;
+      } else if (hasBV) {
+        midHtml = `<div class="erp-wrap"><span class="erp-lbl">ERP:</span><span class="erp-code copyable" title="${escH(n.code)}">${escH(n.code)}</span><button class="copy-btn" data-copy="${escH(n.code)}" title="Copy mã ERP">${COPY_SVG}</button></div>`
+                + `<div class="name-wrap"><div class="name copyable" title="${escH(n.name)}">${escH(n.name || "-")}</div>${copyNameBtn}</div>`;
+      } else {
+        midHtml = `<div class="name-wrap"><div class="name name-2 copyable" title="${escH(n.name)}">${escH(n.name || "-")}</div>${copyNameBtn}</div>`;
+      }
 
       const dispCum = n.cumQ * mult;
       let botTxt = "";
@@ -282,7 +361,7 @@
       else if (mode === 1) botTxt = `<span>ĐM/cha: ${fmtQ(n.qCha)}</span><span>Tổng: ${fmtQ(dispCum)} ${escH(n.dvt)}</span>`;
       else botTxt = `<span>ĐM/1 cụm: ${fmtQ(n.qCha)}</span><span>Tổng cần: ${fmtQ(dispCum)} ${escH(n.dvt)}</span>`;
 
-      el.innerHTML = `<div class="node-top"><span class="title-main" title="${escH(mainTitle)}">${escH(mainTitle)}</span><span class="badge ${bCls}" title="${escH(originTxt)}">${escH(originTxt)}</span></div>${midHtml}<div class="bot">${botTxt}</div>`;
+      el.innerHTML = `<div class="node-top"><div class="copy-row"><span class="title-main ${n.isGroup ? "" : "copyable"}" title="${escH(mainTitle)}">${escH(mainTitle)}</span>${copyMainBtn}</div><span class="badge ${bCls}" title="${escH(originTxt)}">${escH(originTxt)}</span></div>${midHtml}<div class="bot">${botTxt}</div>`;
 
       if (n.children.length > 0) {
         const btn = document.createElement("button");
@@ -305,29 +384,90 @@
 
     draw(rootTree);
     const topLbl = (rootTree.bv ? "[" + rootTree.bv + "] " : "") + rootTree.code;
-    document.getElementById("statsText").textContent = (mode === 1 ? "Sơ đồ SX: " : "Truy ngược: ") + topLbl + " • Đang hiển thị " + cnt + " nhánh";
+    document.getElementById("statsText").textContent = (mode === 1 ? "SX: " : "Truy ngược: ") + topLbl + " • " + cnt + " nhánh";
   }
+
+  document.getElementById("nodesLayer").addEventListener("click", e => {
+    const cb = e.target.closest(".copy-btn");
+    if (cb) {
+      e.stopPropagation();
+      copyText(cb.getAttribute("data-copy"));
+    }
+  });
 
   function expandAll(col) { if (!rootTree) return; (function f(n){ if(n.lv>0) n.collapsed=col; n.children.forEach(f); })(rootTree); render(); fitView(); }
   function fitView() {
     if (!rootTree) return; let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
     (function b(n){ minX=Math.min(minX,n.x); maxX=Math.max(maxX,n.x+NODE_W); minY=Math.min(minY,n.y-NODE_H/2); maxY=Math.max(maxY,n.y+NODE_H/2); if(!n.collapsed) n.children.forEach(b); })(rootTree);
     const vp = document.getElementById("viewport"), w = vp.clientWidth, h = vp.clientHeight;
-    scale = Math.max(0.18, Math.min(1.05, (w - 60) / Math.max(1, maxX - minX), (h - 60) / Math.max(1, maxY - minY)));
-    tx = 30 - minX * scale; ty = (h - (minY + maxY) * scale) / 2; applyTf();
+    scale = Math.max(0.14, Math.min(1.05, (w - 40) / Math.max(1, maxX - minX), (h - 40) / Math.max(1, maxY - minY)));
+    tx = 20 - minX * scale; ty = (h - (minY + maxY) * scale) / 2; applyTf();
+  }
+  function zoomBy(factor) {
+    const vp = document.getElementById("viewport");
+    const cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
+    const ns = Math.max(0.12, Math.min(2.4, scale * factor));
+    tx = cx - (cx - tx) * (ns / scale);
+    ty = cy - (cy - ty) * (ns / scale);
+    scale = ns; applyTf();
   }
   function applyTf() { document.getElementById("canvas").style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; }
 
   const vp = document.getElementById("viewport");
-  vp.addEventListener("mousedown", e => { if (e.target.classList.contains("toggle-btn")) return; dragging = true; sx = e.clientX - tx; sy = e.clientY - ty; });
+  vp.addEventListener("mousedown", e => {
+    if (e.target.closest(".toggle-btn, .copy-btn, .copyable")) return;
+    dragging = true; sx = e.clientX - tx; sy = e.clientY - ty;
+  });
   window.addEventListener("mousemove", e => { if (!dragging) return; tx = e.clientX - sx; ty = e.clientY - sy; applyTf(); });
   window.addEventListener("mouseup", () => dragging = false);
   vp.addEventListener("wheel", e => {
     e.preventDefault();
     const r = vp.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-    const ns = Math.max(0.15, Math.min(2.2, scale * (e.deltaY < 0 ? 1.12 : 0.89)));
+    const ns = Math.max(0.12, Math.min(2.4, scale * (e.deltaY < 0 ? 1.12 : 0.89)));
     tx = mx - (mx - tx) * (ns / scale); ty = my - (my - ty) * (ns / scale); scale = ns; applyTf();
   }, { passive: false });
+
+  function getTouchDist(t1, t2) { return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY); }
+  vp.addEventListener("touchstart", e => {
+    if (e.target.closest(".toggle-btn, .copy-btn")) return;
+    if (e.touches.length === 1) {
+      dragging = true; pinchDist = 0;
+      sx = e.touches[0].clientX - tx; sy = e.touches[0].clientY - ty;
+    } else if (e.touches.length === 2) {
+      dragging = false;
+      const r = vp.getBoundingClientRect();
+      pinchDist = getTouchDist(e.touches[0], e.touches[1]);
+      pinchScale = scale;
+      pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
+      pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+    }
+  }, { passive: false });
+
+  vp.addEventListener("touchmove", e => {
+    if (e.target.closest(".toggle-btn, .copy-btn")) return;
+    e.preventDefault();
+    if (e.touches.length === 1 && dragging) {
+      tx = e.touches[0].clientX - sx; ty = e.touches[0].clientY - sy; applyTf();
+    } else if (e.touches.length === 2 && pinchDist > 0) {
+      const r = vp.getBoundingClientRect();
+      const curDist = getTouchDist(e.touches[0], e.touches[1]);
+      const curMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
+      const curMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+      const ns = Math.max(0.12, Math.min(2.4, pinchScale * (curDist / pinchDist)));
+      tx = curMidX - (pinchMidX - tx) * (ns / scale);
+      ty = curMidY - (pinchMidY - ty) * (ns / scale);
+      scale = ns; pinchMidX = curMidX; pinchMidY = curMidY; applyTf();
+    }
+  }, { passive: false });
+
+  vp.addEventListener("touchend", e => {
+    if (e.touches.length === 1) {
+      dragging = true; pinchDist = 0;
+      sx = e.touches[0].clientX - tx; sy = e.touches[0].clientY - ty;
+    } else if (e.touches.length === 0) {
+      dragging = false; pinchDist = 0;
+    }
+  });
 
   function toggleDrawer() { document.getElementById("drawer").classList.toggle("open"); }
   function buildDrawer() {
@@ -351,11 +491,7 @@
     body.innerHTML = h + "</tbody></table>";
   }
 
-  // Tự động đăng nhập lại nếu còn session trong tab
-  if (token) {
-    document.getElementById("loginModal").style.display = "none";
-    refreshFromSheet();
-  }
+  window.addEventListener("DOMContentLoaded", refreshFromSheet);
 </script>
 </body>
 </html>
